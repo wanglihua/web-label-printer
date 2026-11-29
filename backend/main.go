@@ -86,11 +86,11 @@ func main() {
 			core.LogAppStartupError(fmt.Errorf("listen: %w", err))
 			return
 		}
-
-		if config.AppRelease() == false {
-			fmt.Printf("listen on %s \n", addr)
-		}
 	}()
+
+	if config.AppRelease() == false {
+		fmt.Printf("Listening and serving HTTP on %s \n", addr)
+	}
 
 	// Wait for interrupt signal to gracefully shutdown the server with a timeout of 5 seconds.
 	quit := make(chan os.Signal, 1)
