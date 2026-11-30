@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"printer/config"
 	"printer/core"
 	"time"
 
@@ -45,7 +46,9 @@ func Install() error {
 	}
 	defer m.Disconnect()
 
-	s, err := m.CreateService(ServiceName, exePath, mgr.Config{
+	var serviceCmd = fmt.Sprintf("%s %s", exePath, config.ServiceCmdFlag)
+
+	s, err := m.CreateService(ServiceName, serviceCmd, mgr.Config{
 		DisplayName:  ServiceDisplayName,
 		Description:  ServiceDescription,
 		StartType:    mgr.StartAutomatic,

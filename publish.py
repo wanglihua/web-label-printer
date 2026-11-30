@@ -29,7 +29,7 @@ def main() -> None:
     # embeds at compile time, so the backend must be built after the frontend.
     run(["pnpm", "build"], ROOT / "frontend")
     run(
-        ["go", "build", "-tags", "nomsgpack", "-trimpath", "-ldflags", "-s -w"],
+        ["go", "build", "-tags", "nomsgpack", "-trimpath", "-ldflags", "-s -w -H windowsgui"],
         ROOT / "backend",
     )
 

@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 
+	"printer/core"
+	"printer/service/cert_service"
 	"printer/service/windows_service"
 
 	"github.com/egoist/mygo"
@@ -41,7 +43,19 @@ func (app *mainWindow) view(c *ui.Context) {
 			label string
 			run   func() error
 		}{
-			{"Install Service", windows_service.Install},
+			{"Install Service", func() error {
+				var err = cert_service.AddStore()
+				if err != nil {
+					return core.HandleError(err)
+				}
+
+				err = windows_service.Install()
+				if err != nil {
+					return core.HandleError(err)
+				}
+
+				return nil
+			}},
 			{"Remove Service", windows_service.Remove},
 			{"Start Service", windows_service.Start},
 			{"Stop Service", windows_service.Stop},
@@ -64,6 +78,9 @@ func (app *mainWindow) runAction(label string, action func() error) {
 
 	go func() {
 		err := action()
+		if err != nil {
+			_ = core.HandleError(err)
+		}
 
 		win.Update(func() {
 			app.busy = false
