@@ -7,3 +7,4 @@
 .env
 /backend/temp
 SumatraPDF-settings.txt
+sumatrapdfcache

@@ -13,6 +13,9 @@ import (
 	"printer/config"
 	"printer/core"
 	"printer/core/serial_code"
+	"printer/core/win_process"
+
+	"golang.org/x/sys/windows/svc"
 )
 
 const (
@@ -41,10 +44,25 @@ func Print(pdfUrl string) error {
 	}
 
 	var sumatraPdfCommand = filepath.Join(appPath, "tools", sumatraPdfAppName)
-	output, err := exec.Command(sumatraPdfCommand, "-print-to-default", "-silent", localFile).CombinedOutput()
+
+	isService, err := svc.IsWindowsService()
 	if err != nil {
-		os.Remove(localFile)
-		return core.HandleError(fmt.Errorf("run %s failed, %w, output: %s", sumatraPdfAppName, err, strings.TrimSpace(string(output))))
+		return core.HandleError(fmt.Errorf("detect windows service context: %w", err))
+	}
+
+	if isService {
+		err = win_process.StartProcessAsCurrentUser(sumatraPdfCommand, fmt.Sprintf("-print-to-default -silent %s", localFile), appPath)
+		if err != nil {
+			os.Remove(localFile)
+			return core.HandleError(fmt.Errorf("run %s failed, %w", sumatraPdfAppName, err))
+		}
+	} else {
+		// exec.Command() can not show ui, when the main process run as windows service
+		output, err := exec.Command(sumatraPdfCommand, "-print-to-default", "-silent", localFile).CombinedOutput()
+		if err != nil {
+			os.Remove(localFile)
+			return core.HandleError(fmt.Errorf("run %s failed, %w, output: %s", sumatraPdfAppName, err, strings.TrimSpace(string(output))))
+		}
 	}
 
 	return nil

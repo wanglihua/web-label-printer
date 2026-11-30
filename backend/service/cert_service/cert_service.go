@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
-	"printer/core"
 	"strings"
+
+	"printer/core"
 )
 
 func AddStore() error {
@@ -18,5 +19,11 @@ func AddStore() error {
 	if err != nil {
 		return core.HandleError(fmt.Errorf("run certutil failed, %w, output: %s", err, strings.TrimSpace(string(output))))
 	}
+
+	// err := win_process.StartProcessAsCurrentUser("certutil", fmt.Sprintf("-addstore root %s", crtFile), core.GetAppPath())
+	// if err != nil {
+	// 	return core.HandleError(fmt.Errorf("run certutil failed, %w", err))
+	// }
+
 	return nil
 }
