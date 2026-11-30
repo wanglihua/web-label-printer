@@ -1,12 +1,15 @@
 package windows_service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"printer/config"
 	"printer/core"
+	"syscall"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -27,6 +30,74 @@ const (
 	serviceStateTimeout = 30 * time.Second
 	serviceStatePoll    = 250 * time.Millisecond
 )
+
+// Run runs the process as a Windows service when the service control manager
+// started it, otherwise as a console process. serve must return once ctx is
+// cancelled; in service mode ctx is cancelled on the Stop/Shutdown control.
+func Run(serve func(ctx context.Context) error) error {
+	isService, err := svc.IsWindowsService()
+	if err != nil {
+		return core.HandleError(fmt.Errorf("detect windows service context: %w", err))
+	}
+
+	if !isService {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+
+		return serve(ctx)
+	}
+
+	return svc.Run(ServiceName, &handler{serve: serve})
+}
+
+// handler connects the service control manager to serve.
+type handler struct {
+	serve func(ctx context.Context) error
+}
+
+// Execute implements svc.Handler.
+func (h *handler) Execute(_ []string, requests <-chan svc.ChangeRequest, status chan<- svc.Status) (bool, uint32) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	status <- svc.Status{State: svc.StartPending}
+
+	errs := make(chan error, 1)
+	go func() {
+		errs <- h.serve(ctx)
+	}()
+
+	status <- svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
+
+	for {
+		select {
+		case err := <-errs:
+			if err != nil {
+				core.HandleError(err)
+				return true, 1
+			}
+
+			return false, 0
+
+		case request := <-requests:
+			switch request.Cmd {
+			case svc.Interrogate:
+				status <- request.CurrentStatus
+
+			case svc.Stop, svc.Shutdown:
+				status <- svc.Status{State: svc.StopPending}
+				cancel()
+
+				if err := <-errs; err != nil {
+					core.HandleError(err)
+					return true, 1
+				}
+
+				return false, 0
+			}
+		}
+	}
+}
 
 // Install registers the current executable as an auto-start Windows service.
 // It does not start the service; call Start for that.

@@ -5,16 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
-	"os"
-	"os/signal"
 	"path/filepath"
-	"syscall"
 	"time"
 
 	"printer/config"
 	"printer/core"
 	"printer/middleware"
 	"printer/route"
+	"printer/service/windows_service"
 	"printer/ui"
 
 	"github.com/gin-contrib/gzip"
@@ -37,13 +35,15 @@ func main() {
 	core.SetupAppLog()
 
 	if *serviceMode == true {
-		startWebServer()
+		if err := windows_service.Run(startWebServer); err != nil {
+			core.LogAppStartupError(err)
+		}
 	} else {
 		ui.ShowMainWindow()
 	}
 }
 
-func startWebServer() {
+func startWebServer(ctx context.Context) error {
 	if config.AppDebug() {
 		gin.SetMode(gin.DebugMode)
 	} else {
@@ -134,31 +134,29 @@ func startWebServer() {
 		fmt.Printf("Listening and serving HTTPS on %s \n", httpsAddr)
 	}
 
-	// Wait for interrupt signal to gracefully shutdown the server with a timeout of 5 seconds.
-	quit := make(chan os.Signal, 1)
-	// kill (no param) default send syscall.SIGTERM
-	// kill -2 is syscall.SIGINT
-	// kill -9 is syscall.SIGKILL but can't be catch, so don't need add it
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+	// Wait for a stop request (Ctrl+C/SIGTERM in console mode, SCM Stop in
+	// service mode) and gracefully shut the servers down within 5 seconds.
+	<-ctx.Done()
 
 	if config.AppRelease() == false {
 		fmt.Println("Shutting down server...")
 	}
 
 	// The context is used to inform the server it has 5 seconds to finish the request it is currently handling
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	if err := httpServer.Shutdown(ctx); err != nil {
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		logrus.Warn(fmt.Errorf("Http Server forced to shutdown: %w", err))
 	}
 
-	if err := httpsServer.Shutdown(ctx); err != nil {
+	if err := httpsServer.Shutdown(shutdownCtx); err != nil {
 		logrus.Warn(fmt.Errorf("Https Server forced to shutdown: %w", err))
 	}
 
 	if config.AppRelease() == false {
 		fmt.Println("Server exiting")
 	}
+
+	return nil
 }
