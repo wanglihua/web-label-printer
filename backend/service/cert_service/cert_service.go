@@ -5,8 +5,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"printer/core"
+
+	"golang.org/x/sys/windows"
 )
 
 func AddStore() error {
@@ -15,12 +18,27 @@ func AddStore() error {
 	// certutil -addstore root localhost.crt
 
 	var crtFile = filepath.Join(core.GetAppPath(), "ssl", "localhost.crt")
-	output, err := exec.Command("certutil", "-addstore", "root", crtFile).CombinedOutput()
+	var cmd = exec.Command("certutil", "-addstore", "root", crtFile)
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		CreationFlags: windows.CREATE_NO_WINDOW,
+		HideWindow:    true,
+	}
+
+	output, err := cmd.CombinedOutput()
 	if err != nil {
 		return core.HandleError(fmt.Errorf("run certutil failed, %w, output: %s", err, strings.TrimSpace(string(output))))
 	}
 
-	// err := win_process.StartProcessAsCurrentUser("certutil", fmt.Sprintf("-addstore root %s", crtFile), core.GetAppPath())
+	/*
+	 // this would not show the command line window also
+
+	 import "github.com/goforj/execx"
+
+	 out, _ := execx.Command("your_command", "args").HideWindow(true).Output()
+	 */
+
+	// this would show the command line window
+	// err := win_process.CreateProcess(fmt.Sprintf("certutil -addstore root %s", crtFile))
 	// if err != nil {
 	// 	return core.HandleError(fmt.Errorf("run certutil failed, %w", err))
 	// }
