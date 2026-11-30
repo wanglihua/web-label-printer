@@ -46,14 +46,17 @@ func Install() error {
 	}
 	defer m.Disconnect()
 
-	var serviceCmd = fmt.Sprintf("%s %s", exePath, config.ServiceCmdFlag)
-
-	s, err := m.CreateService(ServiceName, serviceCmd, mgr.Config{
-		DisplayName:  ServiceDisplayName,
-		Description:  ServiceDescription,
-		StartType:    mgr.StartAutomatic,
-		ErrorControl: mgr.ErrorNormal,
-	})
+	s, err := m.CreateService(
+		ServiceName,
+		exePath,
+		mgr.Config{
+			DisplayName:  ServiceDisplayName,
+			Description:  ServiceDescription,
+			StartType:    mgr.StartAutomatic,
+			ErrorControl: mgr.ErrorNormal,
+		},
+		fmt.Sprintf("--%s", config.ServiceCmdFlag),
+	)
 
 	if err != nil {
 		if errors.Is(err, windows.ERROR_SERVICE_EXISTS) {

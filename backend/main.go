@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"printer/core"
 	"printer/middleware"
 	"printer/route"
+	"printer/ui"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-contrib/sessions"
@@ -23,6 +25,8 @@ import (
 )
 
 func main() {
+	var serviceMode = flag.Bool(config.ServiceCmdFlag, false, "run as a Windows service")
+	flag.Parse()
 
 	err := config.LoadEnvFile()
 	if err != nil {
@@ -32,6 +36,14 @@ func main() {
 
 	core.SetupAppLog()
 
+	if *serviceMode == true {
+		startWebServer()
+	} else {
+		ui.ShowMainWindow()
+	}
+}
+
+func startWebServer() {
 	if config.AppDebug() {
 		gin.SetMode(gin.DebugMode)
 	} else {
