@@ -50,6 +50,8 @@ func Run(serve func(ctx context.Context) error) error {
 	return svc.Run(ServiceName, &handler{serve: serve})
 }
 
+var _ svc.Handler = (*handler)(nil)
+
 // handler connects the service control manager to serve.
 type handler struct {
 	serve func(ctx context.Context) error
@@ -125,6 +127,7 @@ func Install() error {
 			Description:  ServiceDescription,
 			StartType:    mgr.StartAutomatic,
 			ErrorControl: mgr.ErrorNormal,
+			ServiceType:  windows.SERVICE_WIN32_OWN_PROCESS | windows.SERVICE_INTERACTIVE_PROCESS,
 		},
 		fmt.Sprintf("--%s", config.ServiceCmdFlag),
 	)
