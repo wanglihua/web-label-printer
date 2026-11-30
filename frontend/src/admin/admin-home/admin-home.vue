@@ -16,7 +16,7 @@ function printTest() {
     post("/api/admin/print_test", {}, function (res) {
         const pdfUrl = res.pdfUrl;
 
-        post("https://localhost:8113/print", {
+        post("https://localhost:8114/print", {
             pdf: pdfUrl
         }, function (res) {
             showSuccess(res.message);

@@ -36,7 +36,7 @@ func adminPrintTestRoute(router *gin.RouterGroup) {
 		
 		var id = id_gen.NewId()
 		var token = time_token.CreateToken()
-		var pdfUrl = fmt.Sprintf("https://localhost:8113/api/admin/pdf/%d/%s", id, token)
+		var pdfUrl = fmt.Sprintf("https://localhost:8114/api/admin/pdf/%d/%s", id, token)
 
 		c.JSON(http.StatusOK, ActionResult{
 			Success: true,
