@@ -57,7 +57,7 @@ func adminPdfGenRoute(router *gin.RouterGroup) {
 			return core.ValidationError(fmt.Sprint(err))
 		}
 
-		// todo check time token
+		// check time token
 		time_token.CheckToken(param.Token)
 
 		pdf := gopdf.GoPdf{}

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -65,31 +66,60 @@ func main() {
 	// route
 	route.Route(engine)
 
-	var webPort = config.GetHttpPort()
+	var httpAddr = fmt.Sprintf(":%s", config.GetHttpPort())
+	var httpsAddr = fmt.Sprintf(":%s", config.GetHttpsPort())
 
-	// err = engine.Run(fmt.Sprintf(":%s", webPort))
-	// if err != nil {
-	// 	core.LogAppStartupError(err)
-	// 	return
-	// }
+	var readTimeout = 30 * time.Second
+	var writeTimeout = 15 * time.Minute // Printing might take a lot of time.
+	var readHeaderTimeout = 5 * time.Second
 
-	var addr = fmt.Sprintf(":%s", webPort)
-
-	var srv = &http.Server{
-		Addr:              addr,
+	var httpServer = &http.Server{
+		Addr:              httpAddr,
 		Handler:           engine,
-		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		// err = engine.Run(fmt.Sprintf(":%s", webPort))
+		// if err != nil {
+		// 	core.LogAppStartupError(err)
+		// 	return
+		// }
+
+		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			core.LogAppStartupError(fmt.Errorf("listen: %w", err))
+			return
+		}
+	}()
+
+	var httpsServer = &http.Server{
+		Addr:              httpsAddr,
+		Handler:           engine,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	go func() {
+
+		// openssl 1.1.1
+		// openssl req -x509 -newkey rsa:4096 -keyout localhost.key -out localhost.crt -sha256 -days 36500 -nodes -subj "/C=cn/ST=zj/O=jx/OU=hy/CN=localhost" -addext "subjectAltName = DNS:localhost"
+		// certutil -addstore root localhost.crt
+
+		var certFile = filepath.Join(core.GetAppPath(), "ssl", "localhost.crt")
+		var keyFile = filepath.Join(core.GetAppPath(), "ssl", "localhost.key")
+
+		if err := httpsServer.ListenAndServeTLS(certFile, keyFile); err != nil && err != http.ErrServerClosed {
 			core.LogAppStartupError(fmt.Errorf("listen: %w", err))
 			return
 		}
 	}()
 
 	if config.AppRelease() == false {
-		fmt.Printf("Listening and serving HTTP on %s \n", addr)
+		fmt.Printf("Listening and serving HTTP on %s \n", httpAddr)
+		fmt.Printf("Listening and serving HTTPS on %s \n", httpsAddr)
 	}
 
 	// Wait for interrupt signal to gracefully shutdown the server with a timeout of 5 seconds.
@@ -107,8 +137,13 @@ func main() {
 	// The context is used to inform the server it has 5 seconds to finish the request it is currently handling
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
-		logrus.Warn(fmt.Errorf("Server forced to shutdown: %w", err))
+
+	if err := httpServer.Shutdown(ctx); err != nil {
+		logrus.Warn(fmt.Errorf("Http Server forced to shutdown: %w", err))
+	}
+
+	if err := httpsServer.Shutdown(ctx); err != nil {
+		logrus.Warn(fmt.Errorf("Https Server forced to shutdown: %w", err))
 	}
 
 	if config.AppRelease() == false {
