@@ -6,5 +6,6 @@
 /backend/route/static_route/www_root
 .env
 /backend/temp
-SumatraPDF-settings.txt
-sumatrapdfcache
+/backend/tools/SumatraPDF-settings.txt
+/backend/tools/sumatrapdfcache
+/publish/printer

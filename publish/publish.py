@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run(argv: list[str], cwd: Path) -> None:
@@ -30,8 +30,22 @@ def main() -> None:
     run(["pnpm", "build"], ROOT / "frontend")
     run(
         ["go", "build", "-tags", "nomsgpack", "-trimpath", "-ldflags", "-s -w -H windowsgui"],
-        ROOT / "backend",
+        ROOT/"backend",
     )
+    run(
+        ["go", "build", "-tags", "nomsgpack", "-trimpath", "-ldflags", "-s -w -H windowsgui"],
+        ROOT/"backend/setup",
+    )
+    
+    os.makedirs(ROOT/"publish/printer", exist_ok=True)
+    os.makedirs(ROOT/"publish/printer/ssl", exist_ok=True)
+    os.makedirs(ROOT/"publish/printer/tools", exist_ok=True)
+
+    shutil.copy(ROOT/"backend/printer.exe", ROOT/"publish/printer/printer.exe")
+    shutil.copy(ROOT/"backend/setup/setup.exe", ROOT/"publish/printer/setup.exe")
+    shutil.copy(ROOT/"backend/ssl/localhost.crt", ROOT/"publish/printer/ssl/localhost.crt")
+    shutil.copy(ROOT/"backend/ssl/localhost.key", ROOT/"publish/printer/ssl/localhost.key")
+    shutil.copy(ROOT/"backend/tools/SumatraPDF.exe", ROOT/"publish/printer/tools/SumatraPDF.exe")
 
 
 if __name__ == "__main__":
