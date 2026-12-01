@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"printer/core"
+	"printer/service/auto_start_service"
 	"printer/service/cert_service"
 
 	"github.com/egoist/mygo"
@@ -13,7 +14,7 @@ import (
 // go build -tags nomsgpack -trimpath -ldflags "-s -w -H windowsgui"
 
 func main() {
-	showMainWindow()	
+	showMainWindow()
 }
 
 func showMainWindow() error {
@@ -64,12 +65,8 @@ func (app *mainWindow) view(c *ui.Context) {
 
 				return nil
 			}},
-			{"Auto Start Enable", func() error {
-				return nil
-			}},
-			{"Auto Start Disable", func() error {
-				return nil
-			}},
+			{"Auto Start Enable", auto_start_service.Enable},
+			{"Auto Start Disable", auto_start_service.Disable},
 		}
 
 		for _, action := range actions {
