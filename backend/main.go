@@ -34,12 +34,17 @@ func main() {
 
 	core.SetupAppLog()
 
-	if *serviceMode == true {
+	var runPrintService = func() {
 		if err := windows_service.Run(startWebServer); err != nil {
 			core.LogAppStartupError(err)
 		}
+	}
+
+	if *serviceMode == true {
+		runPrintService()
 	} else {
-		ui.ShowMainWindow()
+		// ui.ShowMainWindow()
+		ui.ShowTrayIcon(runPrintService)
 	}
 }
 

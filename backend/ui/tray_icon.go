@@ -1,0 +1,34 @@
+package ui
+
+import (
+	"embed"
+	"printer/core"
+
+	"github.com/egoist/mygo"
+)
+
+//go:embed assets
+var assets embed.FS
+
+func ShowTrayIcon(runPrintService func()) error {
+	mygo.App.SetName("Web Label Printer")
+	mygo.App.WhenReady(func() {
+		logo, err := assets.ReadFile("assets/logo.png")
+		if err != nil {
+			_ = core.HandleError(err)
+			return
+		}
+
+		go func() {
+			runPrintService()
+		}()
+
+		_, err = mygo.NewTray(mygo.TrayOptions{ID: "main", Icon: logo, ToolTip: "Web Label Printer"})
+		if err != nil {
+			_ = core.HandleError(e)
+			return
+		}
+	})
+
+	return mygo.App.Run()
+}
