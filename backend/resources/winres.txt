@@ -1,0 +1,6 @@
+🍎
+https://github.com/tc-hib/go-winres
+
+🍎
+go-winres init
+go-winres make
