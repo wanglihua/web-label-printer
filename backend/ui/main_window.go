@@ -20,7 +20,7 @@ func ShowMainWindow() error {
 		app.win = mygo.NewWindow(mygo.WindowOptions{
 			Title:   "Web Label Printer",
 			Width:   360,
-			Height:  320,
+			Height:  360,
 			Content: ui.View(app.view),
 		})
 	})

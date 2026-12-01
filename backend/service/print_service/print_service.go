@@ -51,6 +51,7 @@ func Print(pdfUrl string) error {
 	}
 
 	if isService {
+		// todo: The method fails to print and instead displays a PDF viewer window.
 		err = win_process.StartProcessAsCurrentUser(sumatraPdfCommand, fmt.Sprintf("-print-to-default -silent %s", localFile), appPath)
 		if err != nil {
 			os.Remove(localFile)
