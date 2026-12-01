@@ -45,3 +45,22 @@ func AddStore() error {
 
 	return nil
 }
+
+func DelStore() error {
+	// openssl 1.1.1
+	// openssl req -x509 -newkey rsa:4096 -keyout localhost.key -out localhost.crt -sha256 -days 36500 -nodes -subj "/C=cn/ST=zj/O=jx/OU=hy/CN=localhost" -addext "subjectAltName = DNS:localhost"
+	// certutil -delstore root /C=cn/ST=zj/O=jx/OU=hy/CN=localhost
+
+	var cmd = exec.Command("certutil", "-delstore", "root", "localhost")
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		CreationFlags: windows.CREATE_NO_WINDOW,
+		HideWindow:    true,
+	}
+
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return core.HandleError(fmt.Errorf("run certutil failed, %w, output: %s", err, strings.TrimSpace(string(output))))
+	}
+
+	return nil
+}
