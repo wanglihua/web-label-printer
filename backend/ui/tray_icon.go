@@ -16,6 +16,7 @@ func ShowTrayIcon(runPrintService func()) error {
 		logo, err := assets.ReadFile("assets/logo.png")
 		if err != nil {
 			_ = core.HandleError(err)
+			mygo.Dialog.Error("Failed to load tray icon", err.Error())
 			return
 		}
 
@@ -25,7 +26,8 @@ func ShowTrayIcon(runPrintService func()) error {
 
 		_, err = mygo.NewTray(mygo.TrayOptions{ID: "main", Icon: logo, ToolTip: "Web Label Printer"})
 		if err != nil {
-			_ = core.HandleError(e)
+			_ = core.HandleError(err)
+			mygo.Dialog.Error("Failed to create tray icon", err.Error())
 			return
 		}
 	})
