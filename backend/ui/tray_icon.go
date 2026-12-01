@@ -24,7 +24,20 @@ func ShowTrayIcon(runPrintService func()) error {
 			runPrintService()
 		}()
 
-		_, err = mygo.NewTray(mygo.TrayOptions{ID: "main", Icon: logo, ToolTip: "Web Label Printer"})
+		_, err = mygo.NewTray(mygo.TrayOptions{
+			ID:      "main",
+			Icon:    logo,
+			ToolTip: "Web Label Printer",
+			Menu: mygo.NewMenu([]*mygo.MenuItem{
+				{
+					Label: "Exit",
+					Click: func(*mygo.MenuItem, *mygo.Window) {
+						mygo.App.Exit(0)
+					},
+				},
+			}),
+		})
+
 		if err != nil {
 			_ = core.HandleError(err)
 			mygo.Dialog.Error("Failed to create tray icon", err.Error())
